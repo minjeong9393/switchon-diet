@@ -112,6 +112,14 @@ h1, h2, h3, h4 { margin: 0; }
 .muted { color: var(--muted); font-size: 12.5px; font-weight: 600; }
 .muted.small, .small { font-size: 11.5px; }
 .hint { margin: 8px 0 0; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+/* 눌러서 여는 카드 (오늘 화면 허용/금지 식품) */
+.mini-food { cursor: pointer; transition: border-color .15s, box-shadow .15s, transform .08s; }
+.mini-food:hover { border-color: var(--line2); }
+.mini-food:active { transform: scale(.995); }
+.mini-food .card-head { align-items: center; margin-bottom: 4px; }
+.mini-food .card-head h2 { flex: 1 1 auto; min-width: 0; }
+.mini-food .mini-go { flex: none; }
 .empty { text-align: center; color: var(--muted); font-size: 13.5px; padding: 40px 16px; line-height: 1.7; }
 
 .bar { position: relative; height: 10px; border-radius: 999px; background: #e7f1fb; overflow: hidden; }
@@ -367,6 +375,8 @@ h1, h2, h3, h4 { margin: 0; }
   padding: 7px 10px; background: linear-gradient(180deg, #5c8dc6, #487ab4); color: #fff;
 }
 .food-head h4 { font-size: 14px; font-weight: 800; }
+.food-head { cursor: pointer; }
+.food-head:active { filter: brightness(.96); }
 .food-tools { display: flex; gap: 5px; }
 .food-tools button { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: rgba(255, 255, 255, .16); color: #fff; }
 .food-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; padding: 10px 8px 4px; }

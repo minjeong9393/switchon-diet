@@ -80,8 +80,9 @@ function save() {
 
 /* ══ 일정 엔진 ══════════════════════════════════════════════ */
 function defaultFast(week, dow) {
-  if (week === 2) return dow === 4;
-  if (week === 3) return dow === 3 || dow === 6;
+  /* 공식 표 기준 — 2주차 3일차(10일차), 3주차 2·6일차(16·20일차), 4주차 2·4·6일차(23·25·27일차) */
+  if (week === 2) return dow === 3;
+  if (week === 3) return dow === 2 || dow === 6;
   if (week === 4) return dow === 2 || dow === 4 || dow === 6;
   return false;
 }
@@ -257,25 +258,39 @@ function planFor(entry) {
     return out;
   }
   if (entry.fast) {
-    set('breakfast', ['probiotic', 'fast', 'water'], '24시간 단식 시작 — 물·무가당 두유·블랙커피만');
-    set('lunch', ['fast'], '단식 중');
-    set('snack', ['fast'], '단식 중');
-    set('dinner', ['breakFast'], '단식 종료 식사');
+    set('breakfast', ['probiotic', 'fast', 'water'], '24시간 단식 시작 — 아침·점심·간식 공복유지 (물·무가당 두유·블랙커피만)');
+    set('lunch', ['fast'], '공복유지');
+    set('snack', ['fast'], '공복유지');
+    set('dinner', ['breakFast'], entry.week === 4 ? '단식 종료 — 저녁은 탄수화물제한식' : '단식 종료 식사 — 탄수화물제한식으로 천천히');
     return out;
   }
   if (entry.week === 1) {
     const withLunch = entry.dow >= 4;
-    set('breakfast', ['probiotic', 'shake'], entry.dow <= 3 ? '1~3일차 · 하루 4번 쉐이크' : '4일차부터 점심에 저탄수 일반식');
-    set('lunch', withLunch ? ['lowCarb'] : ['shake'], withLunch ? '저탄수 일반식' : '쉐이크');
-    set('snack', ['shake'], '오후 간식');
+    set('breakfast', ['probiotic', 'shake'], entry.dow <= 3 ? '1~3일차 · 하루 4번 쉐이크' : '4일차부터 점심에 저탄수화물식');
+    set('lunch', withLunch ? ['lowCarb'] : ['shake'], withLunch ? '저탄수화물식 (현미잡곡밥 2/3공기 또는 흰쌀밥 반 공기)' : '점심 쉐이크');
+    set('snack', ['shake'], '오후 간식 쉐이크');
     set('dinner', ['shake'], '저녁 쉐이크');
     if (withLunch) out.lunch.items.push(Object.assign({}, ITEM.veg, { key: 'lunch|veg|9', itKey: 'veg' }));
     return out;
   }
-  set('breakfast', ['probiotic', 'coffee'], '오전 블랙커피 1잔까지 허용');
-  set('lunch', ['lowCarb'], '점심 일반식');
-  set('snack', ['soy'], '배고프면 무가당 두유 한 컵');
-  set('dinner', ['dinnerLow'], '저녁은 탄수화물 제한');
+  if (entry.week === 4 && entry.dow === 7) {
+    set('breakfast', ['probiotic', 'free'], '28일차 · 편하게 식사');
+    set('lunch', ['free'], '28일차 · 편하게 식사');
+    set('snack', ['free'], '28일차 · 편하게 식사');
+    set('dinner', ['free'], '28일차 · 편하게 식사');
+    return out;
+  }
+  /* 2~4주차 일반일 — 아침 쉐이크 · 점심(저탄수화물식/일반식) · 간식 쉐이크 · 저녁 탄수화물제한식 */
+  set('breakfast', ['probiotic', 'shake', 'coffee'], '아침 쉐이크 · 오전 블랙커피 1잔까지 허용');
+  if (entry.week === 4) {
+    set('lunch', ['mLunch'], '점심 일반식 · 밥은 1/2~2/3공기');
+    out.lunch.items.push(Object.assign({}, ITEM.veg, { key: 'lunch|veg|9', itKey: 'veg' }));
+    set('dinner', ['dinnerLow'], '저녁은 저탄수화물식 — 밥 반 공기까지 허용, 채소·단백질 먼저');
+  } else {
+    set('lunch', ['lowCarb'], '저탄수화물식 (현미잡곡밥 2/3공기 또는 흰쌀밥 반 공기)');
+    set('dinner', ['dinnerLow'], '저녁은 탄수화물제한식');
+  }
+  set('snack', ['shake'], '간식 쉐이크');
   return out;
 }
 
@@ -301,7 +316,9 @@ function toast(msg) {
 }
 
 /* ══ 시트 ═══════════════════════════════════════════════════ */
+let sheetOpenedAt = 0;
 function openSheet(html, kind, meta) {
+  sheetOpenedAt = Date.now();
   curSheet = { kind: kind || 'misc', meta: meta || null };
   $('#sheetInner').innerHTML = html;
   const el = $('#sheet');
@@ -500,12 +517,14 @@ function viewToday() {
   let body = '';
   if (e) {
     const plan = planFor(e);
+    const fset = FOODS[e.kind === 'maintain' ? 0 : e.week] || FOODS[1];
     body = '<div class="today-grid">' +
       '<div class="col-main">' + SLOTS.map(s => mealCard(t, s.k, s.name, plan[s.k])).join('') + '</div>' +
       '<div class="col-side">' + waterCard(t) + exerciseCard(t, e) + weightCard(t) + memoCard(t) +
-      '<section class="card mini-food"><div class="card-head"><h2>' + (e.kind === 'maintain' ? '유지기' : e.week + '주차') + ' 허용 / 금지 식품</h2>' +
-      '<button class="ghost small" data-act="day" data-date="' + t + '">전체 보기</button></div>' +
-      '<p class="hint">눌러서 허용 식품 전체 목록과 주차 설명을 확인하세요.</p></section>' +
+      '<section class="card mini-food" data-act="day" data-date="' + t + '">' +
+      '<div class="card-head"><h2>' + (e.kind === 'maintain' ? '유지기' : e.week + '주차') + ' 허용 / 금지 식품</h2>' +
+      '<button class="btn small ghost mini-go" data-act="day" data-date="' + t + '">전체 보기</button></div>' +
+      '<p class="hint">허용 ' + fset.allowed.length + '종 · 금지 ' + fset.forbidden.length + '종 — 카드를 누르면 전체 목록과 주차 설명이 열려요.</p></section>' +
       '</div></div>';
   }
   return heroHtml(t) + body;
@@ -798,7 +817,7 @@ function foodBlock(w, type, label, items, cls) {
   const open = !!UI.food[key];
   const shown = open ? items : items.slice(0, 5);
   return '<section class="food-card ' + cls + '">' +
-    '<div class="food-head"><h4>' + label + '</h4><span class="food-tools">' +
+    '<div class="food-head" data-act="food-eye" data-w="' + w + '" data-type="' + type + '" role="button" tabindex="0" aria-label="' + label + ' ' + (open ? '접기' : '전체 보기') + '"><h4>' + label + '</h4><span class="food-tools">' +
     '<button data-act="food-eye" data-w="' + w + '" data-type="' + type + '" aria-label="전체 보기">' + (open ? '🙈' : '👁️') + '</button>' +
     '<button data-act="food-add" data-w="' + w + '" data-type="' + type + '" aria-label="식품 추가">＋</button>' +
     '</span></div>' +
@@ -1220,7 +1239,11 @@ document.addEventListener('click', ev => {
   switch (act) {
     case 'tab': setTab(d.tab); break;
     case 'close': closeSheet(); break;
-    case 'day': openDay(d.date); break;
+    case 'day':
+      /* 어떤 이유로 실패해도 조용히 아무 일도 없는 대신 알려 준다 */
+      try { openDay(d.date); }
+      catch (err) { console.error('openDay failed', err); toast('이 날 상세를 여는 중 문제가 생겼어요. 앱을 새로 고침해 주세요.'); }
+      break;
     case 'protocol': openProtocol(); break;
     case 'check': toggleItem(d.date, d.slot, d.key); break;
     case 'ccheck': toggleCustom(d.date, d.slot, +d.i); break;
@@ -1491,10 +1514,20 @@ document.getElementById('importInput').addEventListener('change', async ev => {
 });
 
 document.getElementById('sheet').addEventListener('click', ev => {
-  if (ev.target.id === 'sheet') closeSheet();
+  if (ev.target.id !== 'sheet') return;
+  /* 방금 시트를 연 탭이 그대로 배경 클릭으로 잡혀 바로 닫히지 않게 */
+  if (Date.now() - sheetOpenedAt < 350) return;
+  closeSheet();
 });
 document.addEventListener('keydown', ev => {
-  if (ev.key === 'Escape' && curSheet) closeSheet();
+  if (ev.key === 'Escape' && curSheet) { closeSheet(); return; }
+  /* Enter/Space로도 data-act 요소를 누를 수 있게 */
+  if (ev.key !== 'Enter' && ev.key !== ' ') return;
+  const t = ev.target;
+  if (!t || !t.dataset || !t.dataset.act) return;
+  if (t.tagName === 'BUTTON' || t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+  ev.preventDefault();
+  t.click();
 });
 
 /* ══ 시작 ═══════════════════════════════════════════════════ */
