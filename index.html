@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>스위치온 다이어트</title>
+<meta name="description" content="스위치온 4주 프로토콜의 식단·단식·물·운동·몸무게를 하루 단위로 기록하는 광고 없는 다이어트 관리 앱. 기록은 기기에만 저장됩니다.">
+<meta name="theme-color" content="#2b5f9e">
+<link rel="manifest" href="manifest.webmanifest?v=2">
+<link rel="icon" href="favicon.png?v=2">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="스위치온">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-in">
+      <span class="brand"><span class="logo">🥗</span> 스위치온 다이어트</span>
+      <button class="ghost small" data-act="protocol">4주 프로토콜</button>
+    </div>
+  </header>
+  <main id="view" class="view"></main>
+  <nav class="tabbar" id="tabbar" aria-label="주요 화면">
+    <button data-act="tab" data-tab="today"><span>📅</span><em>오늘</em></button>
+    <button data-act="tab" data-tab="calendar"><span>🗓️</span><em>달력</em></button>
+    <button data-act="tab" data-tab="graph"><span>📈</span><em>그래프</em></button>
+    <button data-act="tab" data-tab="journal"><span>📋</span><em>일지</em></button>
+    <button data-act="tab" data-tab="settings"><span>⚙️</span><em>설정</em></button>
+  </nav>
+</div>
+<div class="sheet" id="sheet" aria-hidden="true">
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <div class="sheet-grab"></div>
+    <div id="sheetInner"></div>
+  </div>
+</div>
+<input type="file" id="photoInput" accept="image/*" hidden>
+<input type="file" id="photoInputCam" accept="image/*" capture="environment" hidden>
+<input type="file" id="importInput" accept="application/json,.json" hidden>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
