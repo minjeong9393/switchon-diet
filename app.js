@@ -342,15 +342,27 @@ function openDay(date, keepScroll) {
   const b = document.querySelector('.sheet-body');
   if (b) b.scrollTop = y;
 }
+function openFoods(date, keepScroll) {
+  const y = keepScroll || 0;
+  openSheet(foodsSheetHtml(date), 'foods', { date });
+  const b = document.querySelector('.sheet-body');
+  if (b) b.scrollTop = y;
+}
 function refresh() {
   const b = document.querySelector('.sheet-body');
   const y = b ? b.scrollTop : 0;
   render();
   if (curSheet && curSheet.kind === 'day' && curSheet.meta) openDay(curSheet.meta.date, y);
+  else if (curSheet && curSheet.kind === 'foods' && curSheet.meta) openFoods(curSheet.meta.date, y);
 }
 function afterAdd(ctx) {
   render();
-  if (ctx && ctx.back) { curSheet = null; openDay(ctx.back.date, ctx.backY); }
+  if (ctx && ctx.back) {
+    const back = ctx.back;
+    curSheet = null;
+    if (back.kind === 'foods') openFoods(back.date, ctx.backY);
+    else openDay(back.date, ctx.backY);
+  }
   else closeSheet();
 }
 
@@ -521,9 +533,9 @@ function viewToday() {
     body = '<div class="today-grid">' +
       '<div class="col-main">' + SLOTS.map(s => mealCard(t, s.k, s.name, plan[s.k])).join('') + '</div>' +
       '<div class="col-side">' + waterCard(t) + exerciseCard(t, e) + weightCard(t) + memoCard(t) +
-      '<section class="card mini-food" data-act="day" data-date="' + t + '">' +
+      '<section class="card mini-food" data-act="foods" data-date="' + t + '">' +
       '<div class="card-head"><h2>' + (e.kind === 'maintain' ? '유지기' : e.week + '주차') + ' 허용 / 금지 식품</h2>' +
-      '<button class="btn small ghost mini-go" data-act="day" data-date="' + t + '">전체 보기</button></div>' +
+      '<button class="btn small ghost mini-go" data-act="foods" data-date="' + t + '">전체 보기</button></div>' +
       '<p class="hint">허용 ' + fset.allowed.length + '종 · 금지 ' + fset.forbidden.length + '종 — 카드를 누르면 전체 목록과 주차 설명이 열려요.</p></section>' +
       '</div></div>';
   }
@@ -812,9 +824,9 @@ function addCustomFood(w, type, name) {
   f[type].push({ e: type === 'f' ? '🚫' : '🥗', n: name });
 }
 
-function foodBlock(w, type, label, items, cls) {
+function foodBlock(w, type, label, items, cls, openDefault) {
   const key = w + '|' + type;
-  const open = !!UI.food[key];
+  const open = (key in UI.food) ? !!UI.food[key] : !!openDefault;
   const shown = open ? items : items.slice(0, 5);
   return '<section class="food-card ' + cls + '">' +
     '<div class="food-head" data-act="food-eye" data-w="' + w + '" data-type="' + type + '" role="button" tabindex="0" aria-label="' + label + ' ' + (open ? '접기' : '전체 보기') + '"><h4>' + label + '</h4><span class="food-tools">' +
@@ -829,14 +841,14 @@ function foodBlock(w, type, label, items, cls) {
     '</section>';
 }
 
-function foodCards(e) {
+function foodCards(e, openDefault) {
   const w = e.kind === 'maintain' ? 0 : e.week;
   const set = FOODS[w] || FOODS[1];
   const ca = customFoods(w, 'a').map((f, i) => ({ e: f.e, n: f.n, custom: true, i }));
   const cf = customFoods(w, 'f').map((f, i) => ({ e: f.e, n: f.n, custom: true, i }));
   return '<div class="food-wrap">' +
-    foodBlock(w, 'a', '허용 식품', set.allowed.concat(ca), 'allow') +
-    foodBlock(w, 'f', '금지 식품', set.forbidden.concat(cf), 'deny') +
+    foodBlock(w, 'a', '허용 식품', set.allowed.concat(ca), 'allow', openDefault) +
+    foodBlock(w, 'f', '금지 식품', set.forbidden.concat(cf), 'deny', openDefault) +
     '</div>';
 }
 
@@ -870,8 +882,30 @@ function daySheetHtml(date) {
     '</div>';
 }
 
-function openProtocol() {
-  const html = sheetHead('스위치온 4주 프로토콜') + '<div class="sheet-body">' +
+/* ══ 허용 / 금지 식품 시트 (오늘 탭 카드에서 바로 열림) ═══════ */
+function foodsSheetHtml(date) {
+  const e = entryAt(date);
+  if (!e) {
+    return sheetHead('허용 / 금지 식품') + '<div class="sheet-body"><p class="empty">이 날은 프로그램 기간이 아니에요.</p></div>';
+  }
+  const w = e.kind === 'maintain' ? 0 : e.week;
+  const label = w === 0 ? '유지기' : w + '주차';
+  const meta = WEEK_META[w] || WEEK_META[1];
+  const set = FOODS[w] || FOODS[1];
+  const na = set.allowed.length + customFoods(w, 'a').length;
+  const nf2 = set.forbidden.length + customFoods(w, 'f').length;
+  return sheetHead(label + ' 허용 / 금지 식품') + '<div class="sheet-body">' +
+    '<div class="chips"><span class="chip strong">' + label + ' · ' + fmtLong(date) + '</span>' +
+    '<span class="chip">' + esc(meta.sub) + '</span>' +
+    (e.fast ? '<span class="chip fast">🌙 단식일</span>' : '') +
+    '<span class="chip">허용 ' + na + '종 · 금지 ' + nf2 + '종</span></div>' +
+    foodCards(e, true) +
+    '<p class="hint">식품 카드 제목을 누르면 접히고 펼쳐져요. ＋는 내 식품 추가, ✕는 직접 넣은 식품 지우기예요.</p>' +
+    '<h4 class="sec">설명 / 주의 사항</h4>' + weekMetaCards(meta, w) +
+    '</div>';
+}
+
+function openProtocol() {  const html = sheetHead('스위치온 4주 프로토콜') + '<div class="sheet-body">' +
     '<p class="lead">1~3일차는 장 휴식, 4일차부터 점심 일반식. 2주차부터 24시간 단식을 주 1회, 3주차 2회, 4주차 3회로 늘리고 그 뒤 유지기로 넘어갑니다.</p>' +
     [1, 2, 3, 4, 0].map(w => weekMetaCards(WEEK_META[w], w)).join('') +
     '</div>';
@@ -968,7 +1002,8 @@ function openDel() {
 }
 
 function openAddText(title, placeholder, onSave) {
-  const back = curSheet && curSheet.kind === 'day' ? Object.assign({}, curSheet.meta) : null;
+  const back = curSheet && (curSheet.kind === 'day' || curSheet.kind === 'foods') && curSheet.meta
+    ? Object.assign({ kind: curSheet.kind }, curSheet.meta) : null;
   const backY = document.querySelector('.sheet-body') ? document.querySelector('.sheet-body').scrollTop : 0;
   openSheet(sheetHead(title) + '<div class="sheet-body">' +
     '<input class="text-input" id="txtIn" type="text" placeholder="' + esc(placeholder) + '" maxlength="40">' +
@@ -1244,6 +1279,10 @@ document.addEventListener('click', ev => {
       try { openDay(d.date); }
       catch (err) { console.error('openDay failed', err); toast('이 날 상세를 여는 중 문제가 생겼어요. 앱을 새로 고침해 주세요.'); }
       break;
+    case 'foods':
+      try { openFoods(d.date); }
+      catch (err) { console.error('openFoods failed', err); toast('식품 목록을 여는 중 문제가 생겼어요. 앱을 새로 고침해 주세요.'); }
+      break;
     case 'protocol': openProtocol(); break;
     case 'check': toggleItem(d.date, d.slot, d.key); break;
     case 'ccheck': toggleCustom(d.date, d.slot, +d.i); break;
@@ -1312,7 +1351,9 @@ document.addEventListener('click', ev => {
       break;
     case 'food-eye': {
       const k = d.w + '|' + d.type;
-      UI.food[k] = !UI.food[k];
+      /* 기본 펼침(식품 시트)에서는 첫 누름이 '접기'가 되도록 현재 상태를 먼저 읽는다 */
+      const now = (k in UI.food) ? !!UI.food[k] : !!(curSheet && curSheet.kind === 'foods');
+      UI.food[k] = !now;
       refresh();
       break;
     }

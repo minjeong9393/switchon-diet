@@ -396,16 +396,24 @@ h1, h2, h3, h4 { margin: 0; }
 .sheet-panel {
   position: absolute; left: 0; right: 0; bottom: 0; overflow: hidden;
   background: #f6fbff; border-radius: 22px 22px 0 0;
-  max-height: 92vh; display: flex; flex-direction: column;
+  max-height: 90vh; max-height: 90dvh; display: flex; flex-direction: column;
   box-shadow: 0 -8px 30px rgba(19, 41, 66, .25);
   animation: up .22s ease;
 }
+/* 시트 머리(제목)와 본문이 세로 flex 로 이어지도록 — 본문 높이를 고정해 스크롤되게 한다 */
+#sheetInner { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; max-height: 100%; }
 @keyframes up { from { transform: translateY(18px); opacity: .6; } to { transform: none; opacity: 1; } }
 .sheet-grab { width: 44px; height: 5px; border-radius: 999px; background: #c6dcf1; margin: 8px auto 0; flex: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 16px 8px; flex: none; }
 .sheet-head h3 { font-size: 17px; font-weight: 800; color: var(--blue-d); letter-spacing: -.02em; }
 .sheet-head .x { width: 32px; height: 32px; border-radius: 50%; background: #e7f1fb; color: var(--blue-d); font-size: 14px; display: grid; place-items: center; flex: none; }
-.sheet-body { overflow-y: auto; flex: 1 1 auto; min-height: 0; padding: 2px 14px 26px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.sheet-body {
+  flex: 1 1 auto; min-height: 0;
+  max-height: calc(90vh - 68px); max-height: calc(90dvh - 68px);
+  overflow-y: auto; -webkit-overflow-scrolling: touch;
+  touch-action: pan-y; overscroll-behavior: contain;
+  padding: 2px 14px 26px;
+}
 .sheet-body .lead { font-size: 13.5px; line-height: 1.6; color: var(--ink2); margin: 4px 0 12px; }
 .sheet-body .lead b { color: var(--blue-d); }
 .sheet-actions { display: flex; gap: 8px; margin-top: 16px; }
@@ -485,7 +493,7 @@ h1, h2, h3, h4 { margin: 0; }
   .sheet.open { display: flex; }
   .sheet-panel { position: relative; left: auto; right: auto; bottom: auto; width: 100%; max-width: 640px; max-height: 86vh; border-radius: 24px; }
   .sheet-grab { display: none; }
-  .sheet-body { max-height: 72vh; }
+  .sheet-body { max-height: calc(86vh - 52px); overflow-y: auto; }
   .toast { bottom: 110px; }
     .junction { display: none; }
 }

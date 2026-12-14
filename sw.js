@@ -1,6 +1,6 @@
 /* 스위치온 다이어트 — 오프라인 캐시 (네트워크 우선).
    앱을 고치면 CACHE 이름을 올려 주세요. */
-const CACHE = 'switchon-diet-v3';
+const CACHE = 'switchon-diet-v4';
 const ASSETS = [
   './',
   './index.html',
